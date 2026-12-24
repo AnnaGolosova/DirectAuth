@@ -3,9 +3,10 @@ package com.marcp.directauth.mixin;
 import com.marcp.directauth.DirectAuth;
 import com.marcp.directauth.events.PlayerRestrictionHandler;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
-import net.minecraft.network.protocol.game.ServerboundPickItemPacket;
+import net.minecraft.network.protocol.game.ServerboundPickItemFromBlockPacket;
+import net.minecraft.network.protocol.game.ServerboundPickItemFromEntityPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,13 +52,23 @@ public abstract class MixinServerGamePacketListenerImpl {
         }
     }
 
-    @Inject(method = "handlePickItem", at = @At(value = "INVOKE", target = ENSURE_MAIN_THREAD, shift = At.Shift.AFTER), cancellable = true)
-    private void directAuth$blockPickItemWhileUnauthenticated(ServerboundPickItemPacket packet, CallbackInfo ci) {
+    // 26.1: el botón central tiene un paquete para bloques y otro para entidades
+    @Inject(method = "handlePickItemFromBlock", at = @At(value = "INVOKE", target = ENSURE_MAIN_THREAD, shift = At.Shift.AFTER), cancellable = true)
+    private void directAuth$blockPickItemWhileUnauthenticated(ServerboundPickItemFromBlockPacket packet, CallbackInfo ci) {
         // Botón central sobre un bloque: lleva un objeto del inventario a la barra rápida
+        directAuth$refusePick(ci);
+    }
+
+    @Inject(method = "handlePickItemFromEntity", at = @At(value = "INVOKE", target = ENSURE_MAIN_THREAD, shift = At.Shift.AFTER), cancellable = true)
+    private void directAuth$blockPickEntityWhileUnauthenticated(ServerboundPickItemFromEntityPacket packet, CallbackInfo ci) {
+        directAuth$refusePick(ci);
+    }
+
+    private void directAuth$refusePick(CallbackInfo ci) {
         if (PlayerRestrictionHandler.isRestricted(this.player)) {
             ci.cancel();
             this.player.inventoryMenu.sendAllDataToRemote();
-            this.player.connection.send(new ClientboundSetCarriedItemPacket(this.player.getInventory().selected));
+            this.player.connection.send(new ClientboundSetHeldSlotPacket(this.player.getInventory().getSelectedSlot()));
         }
     }
 

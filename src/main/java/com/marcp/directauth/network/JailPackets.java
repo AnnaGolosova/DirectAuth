@@ -28,7 +28,8 @@ import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
 import net.minecraft.network.protocol.game.ServerboundPaddleBoatPacket;
-import net.minecraft.network.protocol.game.ServerboundPickItemPacket;
+import net.minecraft.network.protocol.game.ServerboundPickItemFromBlockPacket;
+import net.minecraft.network.protocol.game.ServerboundPickItemFromEntityPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerAbilitiesPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
@@ -81,7 +82,7 @@ public final class JailPackets {
         ServerboundRecipeBookSeenRecipePacket.class,
         // Los rechaza la jaula corrigiendo el cliente (ver arriba)
         ServerboundInteractPacket.class, ServerboundUseItemPacket.class, ServerboundUseItemOnPacket.class,
-        ServerboundPlayerActionPacket.class, ServerboundPickItemPacket.class, ServerboundContainerClickPacket.class,
+        ServerboundPlayerActionPacket.class, ServerboundPickItemFromBlockPacket.class, ServerboundPickItemFromEntityPacket.class, ServerboundContainerClickPacket.class,
         ServerboundSetCreativeModeSlotPacket.class
     );
 
@@ -103,8 +104,8 @@ public final class JailPackets {
         ServerPlayer player = connection.player;
         // tryHandleChat lo pasa al hilo del servidor con server.execute, que al detenerse lo
         // ejecutaría aquí mismo: entonces se descarta (como AuthTasks.onServerThread)
-        vanilla.callTryHandleChat(chat.message(), () -> {
-            if (!player.server.isSameThread()) return;
+        vanilla.callTryHandleChat(chat.message(), false, () -> {
+            if (!player.level().getServer().isSameThread()) return;
             try {
                 vanilla.callGetSignedMessage(chat, lastSeen.get());
             } catch (SignedMessageChain.DecodeException e) {

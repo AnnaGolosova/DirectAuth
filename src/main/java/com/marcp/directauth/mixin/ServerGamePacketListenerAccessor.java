@@ -17,7 +17,7 @@ public interface ServerGamePacketListenerAccessor {
     Optional<LastSeenMessages> callUnpackAndApplyLastSeen(LastSeenMessages.Update update);
 
     @Invoker("tryHandleChat")
-    void callTryHandleChat(String message, Runnable handler);
+    void callTryHandleChat(String message, boolean isCommand, Runnable handler);
 
     @Invoker("getSignedMessage")
     PlayerChatMessage callGetSignedMessage(ServerboundChatPacket packet, LastSeenMessages lastSeenMessages) throws SignedMessageChain.DecodeException;

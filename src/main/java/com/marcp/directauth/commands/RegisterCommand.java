@@ -37,7 +37,7 @@ public class RegisterCommand {
             return 0;
         }
 
-        String username = player.getGameProfile().getName();
+        String username = player.getGameProfile().name();
         String playerIp = player.getIpAddress();
 
         // --- 1. CHECK ANTI-BOT: RETRASO TEMPORAL ---

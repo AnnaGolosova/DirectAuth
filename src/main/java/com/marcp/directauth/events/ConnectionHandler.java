@@ -57,7 +57,7 @@ public class ConnectionHandler {
         if (event.getEntity() instanceof ServerPlayer player) {
             // Registrar tiempo de entrada
             DirectAuth.getLoginManager().recordJoin(player);
-            String username = player.getGameProfile().getName();
+            String username = player.getGameProfile().name();
 
             // 1. Intentamos obtener datos PRE-CARGADOS (Instantáneo). Hay que mirar si estaban
             // ANTES de sacarlos: el marcador de "no existe" se devuelve como null.
@@ -74,7 +74,7 @@ public class ConnectionHandler {
                 UUID uuid = player.getUUID();
                 ServerGamePacketListenerImpl connection = player.connection;
                 DirectAuth.getDatabase().getUserAsync(username).whenCompleteAsync((userData, error) -> {
-                    ServerPlayer current = player.getServer().getPlayerList().getPlayer(uuid);
+                    ServerPlayer current = player.level().getServer().getPlayerList().getPlayer(uuid);
                     if (current == null || current.connection != connection) return; // Se fue mientras tanto
                     if (error != null) {
                         DirectAuth.LOGGER.error("DirectAuth: Could not load account data for {}", username, error);
@@ -82,7 +82,7 @@ public class ConnectionHandler {
                         return;
                     }
                     processLogin(current, userData, playedBefore);
-                }, AuthTasks.onServerThread(player.getServer()));
+                }, AuthTasks.onServerThread(player.level().getServer()));
             }
         }
     }
@@ -108,8 +108,8 @@ public class ConnectionHandler {
         // (Una cuenta premium ya está confirmada por Mojang aquí: entra con la UUID pendiente si la hay)
         String accountUUID = userData != null ? userData.getJoinUUID() : null;
         if (accountUUID != null && !accountUUID.equalsIgnoreCase(player.getStringUUID())
-                && !player.getServer().usesAuthentication() && !player.getServer().isSingleplayerOwner(player.getGameProfile())) {
-            DirectAuth.LOGGER.warn("DirectAuth: {} joined as {} instead of the account's UUID {}; disconnecting", player.getGameProfile().getName(), player.getStringUUID(), accountUUID);
+                && !player.level().getServer().usesAuthentication() && !player.level().getServer().isSingleplayerOwner(player.nameAndId())) {
+            DirectAuth.LOGGER.warn("DirectAuth: {} joined as {} instead of the account's UUID {}; disconnecting", player.getGameProfile().name(), player.getStringUUID(), accountUUID);
             player.connection.disconnect(Component.literal(DirectAuth.getConfig().getLang().errInternal));
             return;
         }
@@ -161,9 +161,9 @@ public class ConnectionHandler {
 
             // Teletransportar al Spawn del Overworld para no revelar dónde estaba
             if (playedBefore) {
-                ServerLevel overworld = player.getServer().overworld();
-                BlockPos spawnPos = overworld.getSharedSpawnPos();
-                player.teleportTo(overworld, spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5, 0, 0);
+                ServerLevel overworld = player.level().getServer().overworld();
+                BlockPos spawnPos = overworld.getRespawnData().globalPos().pos();
+                player.teleportTo(overworld, spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5, java.util.Set.of(), 0, 0, false);
             }
 
             // Si el jugador ya tickeó antes de llegar aquí (fallback asíncrono), su ancla apunta

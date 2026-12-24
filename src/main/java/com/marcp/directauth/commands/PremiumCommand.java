@@ -60,13 +60,13 @@ public class PremiumCommand {
 
         if (!AuthTasks.begin(player)) return 0;
 
-        String username = player.getGameProfile().getName();
+        String username = player.getGameProfile().name();
         String currentUUID = player.getStringUUID();
         if (password != null) {
             player.sendSystemMessage(Component.literal(DirectAuth.getConfig().getLang().msgVerifying));
         }
 
-        Path playerData = PlayerFiles.playerDataDir(player.getServer());
+        Path playerData = PlayerFiles.playerDataDir(player.level().getServer());
 
         CompletableFuture<Result> result = DirectAuth.getDatabase().getUserAsync(username).thenCompose(user -> {
             if (user == null) return Result.of(Status.NOT_FOUND);
@@ -143,8 +143,8 @@ public class PremiumCommand {
 
     private static MutableComponent button(String text, String command) {
         return Component.literal(text).withStyle(style -> style
-            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
-            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(command))));
+            .withClickEvent(new ClickEvent.RunCommand(command))
+            .withHoverEvent(new HoverEvent.ShowText(Component.literal(command))));
     }
 
     private static void enable(ServerPlayer player, Map<String, Consumer<ServerPlayer>> options, String onlineUUID, String playerUUID, String pendingUUID) {
@@ -152,7 +152,7 @@ public class PremiumCommand {
             ConfirmationManager.requestChoice(player, options); // Que pueda volver a elegir
             return;
         }
-        String username = player.getGameProfile().getName();
+        String username = player.getGameProfile().name();
         AuthTasks.finish(player, DirectAuth.getDatabase().enableOnlineModeAsync(username, onlineUUID, playerUUID, pendingUUID), (current, change) -> {
             var lang = DirectAuth.getConfig().getLang();
             switch (change.status()) {
@@ -166,7 +166,7 @@ public class PremiumCommand {
                     }
                     // Al volver a entrar, con Mojang, jugará con otra UUID: como tras /directauth uuid,
                     // lo que hiciera conectado se guardaría en el jugador que deja. Que vuelva a entrar.
-                    AuthTasks.revokeAccountAccess(current.getServer(), username, null, lang.msgOnlineMojangPlayerKick);
+                    AuthTasks.revokeAccountAccess(current.level().getServer(), username, null, lang.msgOnlineMojangPlayerKick);
                     DirectAuth.getLoginManager().getAndRemovePreLoadedData(username);
                 }
             }

@@ -15,7 +15,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 import java.util.concurrent.CompletableFuture;
 
@@ -61,7 +61,7 @@ public class LoginCommand {
         if (!AuthTasks.begin(player)) return 0;
         loginManager.markLoginAttempt(player);
         
-        String username = player.getGameProfile().getName();
+        String username = player.getGameProfile().name();
         String password = StringArgumentType.getString(context, "password");
 
         // DB y PBKDF2 fuera del hilo del servidor
@@ -128,12 +128,12 @@ public class LoginCommand {
             // Caso: Entró muerto o es nuevo -> Enviar a su punto de reaparición con las reglas de
             // vanilla (que ya aplican al estar autenticado): el nexo necesita carga y la gasta, y
             // una cama/nexo que ya no existe manda al spawn del mundo.
-            DimensionTransition respawn = player.findRespawnPositionAndUseSpawnBlock(false, DimensionTransition.DO_NOTHING);
+            TeleportTransition respawn = player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
             if (respawn.missingRespawnBlock()) {
                 player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.NO_RESPAWN_BLOCK_AVAILABLE, 0.0F));
             }
-            Vec3 pos = respawn.pos();
-            player.teleportTo(respawn.newLevel(), pos.x, pos.y, pos.z, respawn.yRot(), respawn.xRot());
+            Vec3 pos = respawn.position();
+            player.teleportTo(respawn.newLevel(), pos.x, pos.y, pos.z, java.util.Set.of(), respawn.yRot(), respawn.xRot(), false);
         }
 
         // Liberar ancla de restricción y resincronizar efectos

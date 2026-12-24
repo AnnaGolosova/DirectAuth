@@ -33,7 +33,7 @@ public class UnregisterCommand {
             return 0;
         }
 
-        String username = player.getGameProfile().getName();
+        String username = player.getGameProfile().name();
         String password = StringArgumentType.getString(context, "password");
 
         if (!AuthTasks.begin(player)) return 0;
@@ -57,7 +57,7 @@ public class UnregisterCommand {
             // 2. Solicitar Confirmación
             ConfirmationManager.requestConfirmation(p, confirmer -> {
                 if (!AuthTasks.begin(confirmer)) return;
-                MinecraftServer server = confirmer.getServer();
+                MinecraftServer server = confirmer.level().getServer();
                 CompletableFuture<Boolean> deleted = DirectAuth.getDatabase().deleteUserAsync(username);
 
                 // Fuera todas las conexiones y sesiones de la cuenta (incluida la de quien

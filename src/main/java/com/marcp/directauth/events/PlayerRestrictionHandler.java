@@ -14,7 +14,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.common.util.TriState;
+import net.minecraft.util.TriState;
 import net.neoforged.neoforge.event.CommandEvent;
 import net.neoforged.neoforge.event.ServerChatEvent;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
@@ -114,9 +114,9 @@ public class PlayerRestrictionHandler {
                 Vec3 pos = anchor.position();
                 if (player.level().dimension() != anchor.dimension()) {
                     // Cambió de dimensión (portal, respawn...): devolverlo a la dimensión del ancla
-                    ServerLevel anchorLevel = player.getServer().getLevel(anchor.dimension());
+                    ServerLevel anchorLevel = player.level().getServer().getLevel(anchor.dimension());
                     if (anchorLevel != null) {
-                        player.teleportTo(anchorLevel, pos.x, pos.y, pos.z, player.getYRot(), player.getXRot());
+                        player.teleportTo(anchorLevel, pos.x, pos.y, pos.z, java.util.Set.of(), player.getYRot(), player.getXRot(), false);
                     }
                 } else if (player.position().distanceToSqr(pos) > 2.25) {
                     player.teleportTo(pos.x, pos.y, pos.z);
@@ -162,13 +162,13 @@ public class PlayerRestrictionHandler {
     }
 
     private static void sendReminder(ServerPlayer player) {
-        player.displayClientMessage(Component.literal(DirectAuth.getConfig().getLang().msgAuthReminder), true);
+        player.sendOverlayMessage(Component.literal(DirectAuth.getConfig().getLang().msgAuthReminder));
     }
 
     // --- (El resto de eventos se mantienen igual que en tu código original) ---
     
     @SubscribeEvent
-    public void onBlockBreak(BlockEvent.BreakEvent event) {
+    public void onBlockBreak(net.neoforged.neoforge.event.level.block.BreakBlockEvent event) {
         if (isNotAuth(event.getPlayer())) event.setCanceled(true);
     }
 

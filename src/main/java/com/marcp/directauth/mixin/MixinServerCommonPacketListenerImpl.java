@@ -1,7 +1,7 @@
 package com.marcp.directauth.mixin;
 
 import com.marcp.directauth.network.JailTraffic;
-import net.minecraft.network.PacketSendListener;
+import io.netty.channel.ChannelFutureListener;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.server.network.ServerCommonPacketListenerImpl;
@@ -30,10 +30,10 @@ public abstract class MixinServerCommonPacketListenerImpl {
         }
     }
 
-    @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;)V",
+    @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lio/netty/channel/ChannelFutureListener;)V",
         at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/network/registration/NetworkRegistry;checkPacket(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/protocol/common/ServerCommonPacketListener;)V", shift = At.Shift.AFTER),
         cancellable = true)
-    private void directAuth$deferScreenPayloadWhileUnauthenticated(Packet<?> packet, PacketSendListener listener, CallbackInfo ci) {
+    private void directAuth$deferScreenPayloadWhileUnauthenticated(Packet<?> packet, ChannelFutureListener listener, CallbackInfo ci) {
         if ((Object) this instanceof ServerGamePacketListenerImpl game && JailTraffic.deferToClient(game, packet, listener)) {
             ci.cancel();
         }

@@ -2,7 +2,10 @@ package com.marcp.directauth.events;
 
 import com.marcp.directauth.DirectAuth;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -14,8 +17,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * El vehículo en el que un jugador se desconectó ("RootVehicle" de su fichero) no vuelve al mundo
- * hasta que se autentica. Al entrar todos los jugadores están sin autenticar, así que se saca del
- * fichero al cargarlo (MixinPlayerList, antes de que PlayerList.placeNewPlayer lo vuelva a montar)
+ * hasta que se autentica. Al entrar todos los jugadores están sin autenticar, así que se aparta en
+ * vez de crearlo (26.1: MixinServerPlayerSave en ServerPlayer.loadAndSpawnParentVehicle)
  * y se guarda aquí; cada vez que se guarda el jugador se vuelve a escribir (MixinServerPlayerSave),
  * de modo que el autoguardado, la desconexión o un cierre inesperado dejan su fichero intacto. Así
  * quien entra con su nombre sin contraseña no puede sacar su caballo o su barca con cofre al mundo,
@@ -31,19 +34,25 @@ public final class JailedVehicles {
     private JailedVehicles() {
     }
 
-    /** PlayerList.load, al que solo llama placeNewPlayer: aparta el vehículo del fichero cargado. */
-    public static void take(ServerPlayer player, CompoundTag playerTag) {
-        if (playerTag != null && playerTag.contains(ROOT_VEHICLE, Tag.TAG_COMPOUND)) {
-            stashed.put(player.getUUID(), playerTag.getCompound(ROOT_VEHICLE));
-            playerTag.remove(ROOT_VEHICLE);
-        }
+    /**
+     * ServerPlayer.loadAndSpawnParentVehicle al entrar: aparta el vehículo leído del fichero.
+     * Devuelve true si había vehículo (y entonces no se crea ahora).
+     */
+    public static boolean take(ServerPlayer player, ValueInput playerInput) {
+        var rootVehicle = playerInput.read(ROOT_VEHICLE, CompoundTag.CODEC);
+        if (rootVehicle.isEmpty()) return false;
+        stashed.put(player.getUUID(), rootVehicle.get());
+        return true;
     }
 
-    /** Al final de ServerPlayer.addAdditionalSaveData: el fichero conserva el vehículo apartado. */
-    public static void writeBack(ServerPlayer player, CompoundTag playerTag) {
-        if (stashed.isEmpty() || playerTag.contains(ROOT_VEHICLE, Tag.TAG_COMPOUND)) return;
+    /**
+     * Al final de ServerPlayer.addAdditionalSaveData: el fichero conserva el vehículo apartado. Si el
+     * jugador ya va montado, el juego ha escrito su vehículo real y no se toca.
+     */
+    public static void writeBack(ServerPlayer player, ValueOutput output) {
+        if (stashed.isEmpty() || player.isPassenger()) return;
         CompoundTag rootVehicle = stashed.get(player.getUUID());
-        if (rootVehicle != null) playerTag.put(ROOT_VEHICLE, rootVehicle.copy());
+        if (rootVehicle != null) output.store(ROOT_VEHICLE, CompoundTag.CODEC, rootVehicle.copy());
     }
 
     /** Al final de PlayerList.remove: ya se ha guardado con el vehículo. */
@@ -64,18 +73,18 @@ public final class JailedVehicles {
     public static void restore(ServerPlayer player) {
         CompoundTag rootVehicle = stashed.remove(player.getUUID());
         if (rootVehicle == null) return;
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         Entity entity = EntityType.loadEntityRecursive(
-            rootVehicle.getCompound("Entity"), level, e -> !level.addWithUUID(e) ? null : e);
+            rootVehicle.getCompoundOrEmpty("Entity"), level, EntitySpawnReason.LOAD, e -> !level.addWithUUID(e) ? null : e);
         if (entity == null || !player.isAlive()) return;
 
-        UUID attach = rootVehicle.hasUUID("Attach") ? rootVehicle.getUUID("Attach") : null;
+        UUID attach = rootVehicle.read("Attach", UUIDUtil.CODEC).orElse(null);
         if (entity.getUUID().equals(attach)) {
-            player.startRiding(entity, true);
+            player.startRiding(entity, true, false);
         } else {
             for (Entity passenger : entity.getIndirectPassengers()) {
                 if (passenger.getUUID().equals(attach)) {
-                    player.startRiding(passenger, true);
+                    player.startRiding(passenger, true, false);
                     break;
                 }
             }

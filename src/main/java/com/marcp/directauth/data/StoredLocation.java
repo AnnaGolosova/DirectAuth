@@ -2,7 +2,7 @@ package com.marcp.directauth.data;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -34,7 +34,7 @@ public class StoredLocation {
 
     public static StoredLocation fromPlayer(ServerPlayer player) {
         return new StoredLocation(
-            player.level().dimension().location().toString(),
+            player.level().dimension().identifier().toString(),
             player.getX(),
             player.getY(),
             player.getZ(),
@@ -48,12 +48,12 @@ public class StoredLocation {
     }
     
     public void teleportPlayer(ServerPlayer player) {
-        ResourceKey<Level> dimKey = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(this.dimension));
-        ServerLevel targetLevel = player.getServer().getLevel(dimKey);
+        ResourceKey<Level> dimKey = ResourceKey.create(Registries.DIMENSION, Identifier.parse(this.dimension));
+        ServerLevel targetLevel = player.level().getServer().getLevel(dimKey);
         
         if (targetLevel != null) {
             // 1. Restaurar posición
-            player.teleportTo(targetLevel, this.x, this.y, this.z, this.yRot, this.xRot);
+            player.teleportTo(targetLevel, this.x, this.y, this.z, java.util.Set.of(), this.yRot, this.xRot, false);
             
             // 2. Restaurar estado vital (Evita el exploit de regeneración)
             // Solo aplicamos si la salud es mayor a 0 para evitar bucles de muerte extraños,

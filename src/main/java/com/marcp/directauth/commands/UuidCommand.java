@@ -41,7 +41,7 @@ public final class UuidCommand {
 
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
         return Commands.literal("uuid")
-            .requires(s -> s.hasPermission(4))
+            .requires(s -> s.permissions().hasPermission(new net.minecraft.server.permissions.Permission.HasCommandLevel(net.minecraft.server.permissions.PermissionLevel.byId(4))))
             .executes(ctx -> {
                 ctx.getSource().sendFailure(Component.literal(lang().errAdminUsageUuid));
                 return 0;
@@ -133,7 +133,7 @@ public final class UuidCommand {
     /** En el juego, hacer clic en la línea copia la UUID. */
     private static void send(CommandSourceStack source, String text, String copy) {
         Component line = copy == null ? Component.literal(text)
-            : Component.literal(text).withStyle(style -> style.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, copy)));
+            : Component.literal(text).withStyle(style -> style.withClickEvent(new ClickEvent.CopyToClipboard(copy)));
         source.sendSuccess(() -> line, false);
     }
 
@@ -172,7 +172,7 @@ public final class UuidCommand {
             } else if (target.equalsIgnoreCase(OFFLINE)) {
                 // Con las mayúsculas con las que entra, si está conectado
                 ServerPlayer player = authenticatedPlayerOf(source.getServer(), username);
-                apply(source, username, user, offlineUUID(player != null ? player.getGameProfile().getName() : username));
+                apply(source, username, user, offlineUUID(player != null ? player.getGameProfile().name() : username));
             } else {
                 resolveMojang(source, username, user, uuid -> apply(source, username, user, uuid));
             }
@@ -207,8 +207,8 @@ public final class UuidCommand {
         // Un jugador conectado de otra cuenta con esa UUID (p. ej. una cuenta offline sin UUID
         // guardada, que la base de datos no puede comprobar)
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player.getStringUUID().equalsIgnoreCase(uuid) && !player.getGameProfile().getName().equalsIgnoreCase(username)) {
-                source.sendFailure(Component.literal(LangConfig.format(lang.errAdminUuidInUse, uuid, player.getGameProfile().getName())));
+            if (player.getStringUUID().equalsIgnoreCase(uuid) && !player.getGameProfile().name().equalsIgnoreCase(username)) {
+                source.sendFailure(Component.literal(LangConfig.format(lang.errAdminUuidInUse, uuid, player.getGameProfile().name())));
                 return;
             }
         }

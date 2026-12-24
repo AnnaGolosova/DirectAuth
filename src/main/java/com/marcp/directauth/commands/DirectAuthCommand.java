@@ -39,7 +39,7 @@ public class DirectAuthCommand {
 
         // 1. Online Mode Toggle (Antiguo PremiumAdmin)
         root.then(Commands.literal("online")
-            .requires(s -> s.hasPermission(4))
+            .requires(s -> s.permissions().hasPermission(new net.minecraft.server.permissions.Permission.HasCommandLevel(net.minecraft.server.permissions.PermissionLevel.byId(4))))
             .executes(ctx -> usage(ctx, DirectAuth.getConfig().getLang().errAdminUsage))
             .then(Commands.argument("user", StringArgumentType.string())
                 .then(Commands.argument("value", BoolArgumentType.bool())
@@ -50,7 +50,7 @@ public class DirectAuthCommand {
 
         // 2. Reset Password (Admin)
         root.then(Commands.literal("resetpass")
-            .requires(s -> s.hasPermission(4))
+            .requires(s -> s.permissions().hasPermission(new net.minecraft.server.permissions.Permission.HasCommandLevel(net.minecraft.server.permissions.PermissionLevel.byId(4))))
             .executes(ctx -> usage(ctx, DirectAuth.getConfig().getLang().errAdminUsageReset))
             .then(Commands.argument("user", StringArgumentType.string())
                 .then(Commands.argument("newPassword", StringArgumentType.word())
@@ -61,7 +61,7 @@ public class DirectAuthCommand {
 
         // 3. Force Unregister (Admin)
         root.then(Commands.literal("unregister")
-            .requires(s -> s.hasPermission(4))
+            .requires(s -> s.permissions().hasPermission(new net.minecraft.server.permissions.Permission.HasCommandLevel(net.minecraft.server.permissions.PermissionLevel.byId(4))))
             .executes(ctx -> usage(ctx, DirectAuth.getConfig().getLang().errAdminUsageUnregister))
             .then(Commands.argument("user", StringArgumentType.string())
                 .executes(DirectAuthCommand::forceUnregister)
@@ -70,13 +70,13 @@ public class DirectAuthCommand {
 
         // 4. Reload config & language files from disk (Admin)
         root.then(Commands.literal("reload")
-            .requires(s -> s.hasPermission(4))
+            .requires(s -> s.permissions().hasPermission(new net.minecraft.server.permissions.Permission.HasCommandLevel(net.minecraft.server.permissions.PermissionLevel.byId(4))))
             .executes(DirectAuthCommand::reloadConfig)
         );
 
         // 5. Reset language files to the mod's built-in defaults (Admin)
         root.then(Commands.literal("resetlang")
-            .requires(s -> s.hasPermission(4))
+            .requires(s -> s.permissions().hasPermission(new net.minecraft.server.permissions.Permission.HasCommandLevel(net.minecraft.server.permissions.PermissionLevel.byId(4))))
             .executes(DirectAuthCommand::resetLang)
         );
 

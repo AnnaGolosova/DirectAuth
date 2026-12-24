@@ -37,7 +37,7 @@ public class ChangePasswordCommand {
             return 0;
         }
 
-        String username = player.getGameProfile().getName();
+        String username = player.getGameProfile().name();
         String oldPass = StringArgumentType.getString(context, "oldPassword");
         String newPass = StringArgumentType.getString(context, "newPassword");
 
@@ -75,7 +75,7 @@ public class ChangePasswordCommand {
             // los datos del jugador bajo la UUID online sin migrarlos de vuelta.
             ConfirmationManager.requestConfirmation(p, confirmer -> {
                 if (!AuthTasks.begin(confirmer)) return;
-                MinecraftServer server = confirmer.getServer();
+                MinecraftServer server = confirmer.level().getServer();
                 UUID confirmerId = confirmer.getUUID();
                 CompletableFuture<Boolean> updated = DirectAuth.getLoginManager().hashPasswordAsync(newPass)
                     .thenCompose(newHash -> DirectAuth.getDatabase().updatePasswordAsync(username, newHash));

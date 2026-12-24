@@ -130,7 +130,7 @@ public class LoginManager {
     }
 
     private static String accountKey(ServerPlayer player) {
-        return accountKey(player.getGameProfile().getName());
+        return accountKey(player.getGameProfile().name());
     }
 
     private static String accountKey(String username) {

@@ -2,14 +2,14 @@ package com.marcp.directauth.network;
 
 import com.marcp.directauth.DirectAuth;
 import com.marcp.directauth.events.PlayerRestrictionHandler;
-import net.minecraft.network.PacketSendListener;
+import io.netty.channel.ChannelFutureListener;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.MenuProvider;
@@ -41,13 +41,13 @@ public final class JailTraffic {
 
     private record MenuRequest(MenuProvider provider, @Nullable Consumer<RegistryFriendlyByteBuf> extraData) {}
 
-    private record Deferred(Packet<?> packet, @Nullable PacketSendListener sendListener) {}
+    private record Deferred(Packet<?> packet, @Nullable ChannelFutureListener sendListener) {}
 
     /** Lo retenido de una conexión concreta (una reconexión empieza de cero). */
     private static final class Held {
         final ServerGamePacketListenerImpl connection;
-        final Map<ResourceLocation, ServerboundCustomPayloadPacket> fromClient = new LinkedHashMap<>();
-        final Map<ResourceLocation, Deferred> toClient = new LinkedHashMap<>();
+        final Map<Identifier, ServerboundCustomPayloadPacket> fromClient = new LinkedHashMap<>();
+        final Map<Identifier, Deferred> toClient = new LinkedHashMap<>();
         @Nullable MenuRequest menu;
         boolean released;
 
@@ -83,7 +83,7 @@ public final class JailTraffic {
     }
 
     /** Payloads que nunca se retienen: los de Minecraft no llegan aquí; estos son de NeoForge. */
-    private static boolean isLoaderPayload(ResourceLocation id) {
+    private static boolean isLoaderPayload(Identifier id) {
         return id.getNamespace().equals("neoforge");
     }
 
@@ -92,7 +92,7 @@ public final class JailTraffic {
      * debe procesarse ahora.
      */
     public static boolean holdFromClient(ServerGamePacketListenerImpl connection, ServerboundCustomPayloadPacket packet) {
-        ResourceLocation id = packet.payload().type().id();
+        Identifier id = packet.payload().type().id();
         if (!PlayerRestrictionHandler.isRestricted(connection.player)) {
             // Recién autenticado pero release() aún no ha corrido: este paquete es más nuevo que el
             // retenido del mismo tipo, que ya no debe procesarse después
@@ -115,7 +115,7 @@ public final class JailTraffic {
      * Paquete que el servidor va a enviar al jugador. Devuelve true si se ha aplazado (o se ha
      * enviado sin la parte aplazada, en un bundle) y el envío original no debe seguir.
      */
-    public static boolean deferToClient(ServerGamePacketListenerImpl connection, Packet<?> packet, @Nullable PacketSendListener sendListener) {
+    public static boolean deferToClient(ServerGamePacketListenerImpl connection, Packet<?> packet, @Nullable ChannelFutureListener sendListener) {
         if (!PlayerRestrictionHandler.isRestricted(connection.player)) return false;
         if (packet instanceof ClientboundCustomPayloadPacket custom) {
             return shouldDefer(connection, custom) && defer(connection, custom, sendListener);
@@ -151,18 +151,18 @@ public final class JailTraffic {
     }
 
     private static boolean shouldDefer(ServerGamePacketListenerImpl connection, ClientboundCustomPayloadPacket packet) {
-        ResourceLocation id = packet.payload().type().id();
+        Identifier id = packet.payload().type().id();
         if (id.getNamespace().equals("minecraft") || isLoaderPayload(id)) return false;
         boolean defer = DirectAuth.getConfig().deferredScreenPayloads.contains(id.toString());
         if (DirectAuth.getConfig().logJailPayloads) {
             DirectAuth.LOGGER.info("DirectAuth: payload {} to unauthenticated {}{}", id,
-                connection.player.getGameProfile().getName(), defer ? " (deferred until they log in)" : "");
+                connection.player.getGameProfile().name(), defer ? " (deferred until they log in)" : "");
         }
         return defer;
     }
 
-    private static boolean defer(ServerGamePacketListenerImpl connection, ClientboundCustomPayloadPacket packet, @Nullable PacketSendListener sendListener) {
-        ResourceLocation id = packet.payload().type().id();
+    private static boolean defer(ServerGamePacketListenerImpl connection, ClientboundCustomPayloadPacket packet, @Nullable ChannelFutureListener sendListener) {
+        Identifier id = packet.payload().type().id();
         return store(connection, held -> {
             held.toClient.remove(id); // Pixelmon reenvía su pantalla cada 5 s: basta con la última
             held.toClient.put(id, new Deferred(packet, sendListener));
@@ -202,7 +202,7 @@ public final class JailTraffic {
                 NetworkRegistry.handleModdedPayload(player.connection, packet);
             } catch (RuntimeException e) {
                 DirectAuth.LOGGER.error("DirectAuth: Could not process held payload {} from {}",
-                    packet.payload().type().id(), player.getGameProfile().getName(), e);
+                    packet.payload().type().id(), player.getGameProfile().name(), e);
             }
         }
         if (menu != null) player.openMenu(menu.provider(), menu.extraData());

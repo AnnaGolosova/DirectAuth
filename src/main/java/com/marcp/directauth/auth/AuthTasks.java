@@ -53,7 +53,7 @@ public final class AuthTasks {
      * con otra conexión), no hace nada.
      */
     public static <T> void finish(ServerPlayer player, CompletableFuture<T> future, BiConsumer<ServerPlayer, T> onSuccess) {
-        MinecraftServer server = player.getServer();
+        MinecraftServer server = player.level().getServer();
         UUID uuid = player.getUUID();
         ServerGamePacketListenerImpl connection = player.connection;
         LoginManager loginManager = DirectAuth.getLoginManager();
@@ -62,14 +62,14 @@ public final class AuthTasks {
             if (current == null || current.connection != connection) return;
             loginManager.endOperation(uuid);
             if (error != null) {
-                DirectAuth.LOGGER.error("DirectAuth: Operation failed for {}", current.getGameProfile().getName(), error);
+                DirectAuth.LOGGER.error("DirectAuth: Operation failed for {}", current.getGameProfile().name(), error);
                 current.sendSystemMessage(Component.literal(DirectAuth.getConfig().getLang().errInternal));
                 return;
             }
             try {
                 onSuccess.accept(current, result);
             } catch (RuntimeException e) {
-                DirectAuth.LOGGER.error("DirectAuth: Operation failed for {}", current.getGameProfile().getName(), e);
+                DirectAuth.LOGGER.error("DirectAuth: Operation failed for {}", current.getGameProfile().name(), e);
                 current.sendSystemMessage(Component.literal(DirectAuth.getConfig().getLang().errInternal));
             }
         }, onServerThread(server));
@@ -162,7 +162,7 @@ public final class AuthTasks {
     public static List<ServerPlayer> playersOfAccount(MinecraftServer server, String username) {
         List<ServerPlayer> result = new ArrayList<>();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player.getGameProfile().getName().equalsIgnoreCase(username)) {
+            if (player.getGameProfile().name().equalsIgnoreCase(username)) {
                 result.add(player);
             }
         }

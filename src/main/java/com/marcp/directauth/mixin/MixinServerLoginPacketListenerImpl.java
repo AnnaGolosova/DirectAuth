@@ -123,9 +123,9 @@ public abstract class MixinServerLoginPacketListenerImpl {
         // Mojang lo confirmó: viene de handleKey y no es el perfil offline que el singleplayer
         // usa si la verificación falla. ConnectionHandler solo da por buena una cuenta premium así.
         boolean fromMojang = this.state == ServerLoginPacketListenerImpl.State.AUTHENTICATING
-            && !profile.getId().equals(UUIDUtil.createOfflinePlayerUUID(profile.getName()));
+            && !profile.id().equals(UUIDUtil.createOfflinePlayerUUID(profile.name()));
         if (fromMojang) {
-            ((MojangVerifiedConnection) this.connection).directAuth$setMojangUUID(profile.getId());
+            ((MojangVerifiedConnection) this.connection).directAuth$setMojangUUID(profile.id());
         }
 
         if (this.server.usesAuthentication() || profile == this.server.getSingleplayerProfile()
@@ -137,7 +137,7 @@ public abstract class MixinServerLoginPacketListenerImpl {
         String joinUUID = data == null ? null : data.getJoinUUID();
         if (joinUUID == null) return profile;
         if (data.isPremium()
-                ? !fromMojang || !profile.getId().toString().equalsIgnoreCase(data.getOnlineUUID())
+                ? !fromMojang || !profile.id().toString().equalsIgnoreCase(data.getOnlineUUID())
                 : this.state != ServerLoginPacketListenerImpl.State.HELLO) {
             return profile; // No es su dueño: ConnectionHandler lo expulsa
         }
@@ -150,9 +150,9 @@ public abstract class MixinServerLoginPacketListenerImpl {
             DirectAuth.LOGGER.error("DirectAuth: Invalid UUID '{}' for account {}", joinUUID, data.getUsername());
             return profile;
         }
-        if (accountUUID.equals(profile.getId())) return profile;
-        GameProfile accountProfile = new GameProfile(accountUUID, profile.getName());
-        accountProfile.getProperties().putAll(profile.getProperties()); // Skin
+        if (accountUUID.equals(profile.id())) return profile;
+        GameProfile accountProfile = new GameProfile(accountUUID, profile.name());
+        accountProfile.properties().putAll(profile.properties()); // Skin
         return accountProfile;
     }
 
